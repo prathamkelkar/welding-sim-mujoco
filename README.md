@@ -57,7 +57,7 @@ truth. Needs an OpenGL context: on a desktop this just works; on a
 headless machine use `xvfb-run -a ./run_sim --duration 10 --evaluate`
 with `MUJOCO_GL=glfw`, or set `MUJOCO_GL=egl` if EGL is installed.
 
-Default scene result: 100% detection, median tip error about 1.9 mm.
+Default scene result: 100% detection, median tip error about 1.0 mm.
 
 ## ROS 2 (Jazzy, Ubuntu 24.04)
 
@@ -75,6 +75,17 @@ ros2 launch welding_sim_ros welding_sim.launch.py duration:=10.0
 A MuJoCo viewer window opens by default (drag to orbit, scroll to
 zoom, close to stop). Headless: add `viewer:=false`. The standalone
 sim has the same window via `./run_sim --duration 30 --viewer`.
+
+Detector config matching the sim scene (25 mm torch tag) is
+`detector_sim_config.yaml` in this repo. AprilTag node in subscribe
+mode must use it (not the home-test config.yaml, which has the old
+50 mm values):
+
+```bash
+ros2 launch apriltag_home_test home_test.launch.py \
+  subscribe:=true \
+  config_path:=$HOME/welding-sim-mujoco/detector_sim_config.yaml
+```
 
 Parameters: `duration` (0 = until stopped), `rate`, `render`
 (true/false; false = ground truth + IMU only, fully headless), `seed`,

@@ -110,7 +110,7 @@ def build_model(config):
     <body name="torch" mocap="true" pos="0 0 0.15">
       <geom name="torch_tag" type="plane" pos="0 0 0" size="{tag_half} {tag_half} 0.001"
             material="tag0_mat"/>
-      <geom name="bracket" type="box" pos="0 0 -0.004" size="{tag_half} {tag_half} 0.003"
+      <geom name="bracket" type="box" pos="0 0 -0.0015" size="{tag_half} {tag_half} 0.0012"
             material="bracket"/>
       <geom name="nozzle" type="cylinder" pos="{tip[0]-0.045} 0 {tip[2]}"
             size="0.008 0.045" euler="0 90 0" material="torch"/>

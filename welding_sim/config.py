@@ -1,7 +1,7 @@
 """Configuration for the welding motion simulation.
 
 SI units everywhere (m, rad, s). Defaults match the AprilTag home test
-geometry: 50 mm tags, tip offset [141, 0, -21] mm in torch-tag frame,
+geometry: 25 mm torch tag, tip offset [141, 0, -15] mm in torch-tag frame,
 seam along +y, reference tag centre at origin, x across seam, z up.
 """
 from dataclasses import dataclass, field, asdict
@@ -29,13 +29,13 @@ class TrajectoryConfig:
 
 @dataclass
 class SceneConfig:
-    tag_size_m: float = 0.050
+    tag_size_m: float = 0.025  # 25mm torch tag, flush on neck bracket
     reference_tag_size_m: float = 0.050
-    tip_offset_m: tuple = (0.141, 0.0, -0.021)  # tag centre -> tip, tag frame
+    tip_offset_m: tuple = (0.141, 0.0, -0.015)  # tag centre -> tip; face ~flush with handle (r=14mm)
     seam_length_m: float = 0.30
     plate_width_m: float = 0.10
     plate_thickness_m: float = 0.006
-    wide_camera_pos_m: tuple = (0.42, 0.15, 0.50)
+    wide_camera_pos_m: tuple = (0.30, 0.15, 0.36)  # closer camera for small tags
     wide_camera_look_m: tuple = (0.0, 0.15, 0.0)
     wide_camera_fovy_rad: float = math.radians(50.0)
     close_camera_pos_m: tuple = (0.35, 0.02, 0.30)
