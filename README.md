@@ -72,11 +72,16 @@ cd ros2_ws && colcon build --symlink-install && source install/setup.bash && cd 
 ros2 launch welding_sim_ros welding_sim.launch.py duration:=10.0
 ```
 
+A MuJoCo viewer window opens by default (drag to orbit, scroll to
+zoom, close to stop). Headless: add `viewer:=false`. The standalone
+sim has the same window via `./run_sim --duration 30 --viewer`.
+
 Parameters: `duration` (0 = until stopped), `rate`, `render`
 (true/false; false = ground truth + IMU only, fully headless), `seed`,
 `profile`, `camera_name` (wide/close), `config_path`,
-`shutdown_on_complete`. Example headless:
-`ros2 launch welding_sim_ros welding_sim.launch.py render:=false duration:=10.0`
+`shutdown_on_complete`, `viewer` (default true; window closes
+itself when duration elapses). Example headless:
+`ros2 launch welding_sim_ros welding_sim.launch.py render:=false viewer:=false duration:=10.0`
 
 The node imports `welding_sim` from this repo root (launch file puts the
 repo root and `.venv` site-packages on PYTHONPATH; override the root

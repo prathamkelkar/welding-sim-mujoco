@@ -154,6 +154,32 @@ def _write_csv(path, rows):
         writer.writerows(rows)
 
 
+def run_with_viewer(sim):
+    """Step in real time with the MuJoCo viewer open; returns Frames.
+    Closing the window stops early. Needs a display."""
+    import time
+    try:
+        import mujoco.viewer
+        viewer = mujoco.viewer.launch_passive(sim.model, sim.data)
+    except Exception as e:
+        raise RuntimeError(
+            "could not open MuJoCo viewer (needs a desktop display). "
+            f"Original error: {e}")
+    frames = []
+    duration = sim.config.trajectory.duration_s
+    start = time.time()
+    with viewer:
+        while viewer.is_running() and sim.t <= duration + 1e-12:
+            frames.append(sim.step())
+            viewer.sync()
+            delay = start + sim.t - time.time()
+            if delay > 0:
+                time.sleep(min(delay, 0.05))
+    if not frames:
+        raise RuntimeError("viewer closed before any frame")
+    return frames
+
+
 def main(argv=None):
     """CLI: run headless sim, write GT + IMU CSVs and summary."""
     import argparse, json, os, sys
@@ -170,6 +196,9 @@ def main(argv=None):
     ap.add_argument("--evaluate", action="store_true",
                     help="render wide-camera frames and run AprilTag eval "
                          "(needs OpenGL; on headless use xvfb-run)")
+    ap.add_argument("--viewer", action="store_true",
+                    help="open MuJoCo viewer window, run in real time "
+                         "(drag to orbit, scroll to zoom, close to stop)")
     ap.add_argument("--selftest", action="store_true",
                     help="quick checks, no rendering")
     args = ap.parse_args(argv)
@@ -199,10 +228,16 @@ def main(argv=None):
         print("SELFTEST PASS" if ok else "SELFTEST FAIL")
         return 0 if ok else 1
 
+    if args.viewer and args.evaluate:
+        print("ERROR: --viewer and --evaluate cannot be combined")
+        return 1
     render = ("wide",) if args.evaluate else ()
     try:
         sim = Sim(config)
-        frames = sim.run(render_cameras=render, render_every=50)
+        if args.viewer:
+            frames = run_with_viewer(sim)
+        else:
+            frames = sim.run(render_cameras=render, render_every=50)
     except (RuntimeError, ValueError) as e:
         print(f"ERROR: {e}")
         return 1
@@ -218,7 +253,7 @@ def main(argv=None):
     xs = [f.tip_pos[0] for f in frames]
     weave_amp = (max(xs) - min(xs)) / 2.0
     summary = {
-        "duration_s": config.trajectory.duration_s,
+        "duration_s": frames[-1].t,
         "frames": len(frames),
         "travelled_m": travelled,
         "nominal_travel_m": nominal,

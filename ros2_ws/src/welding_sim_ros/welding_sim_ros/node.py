@@ -205,6 +205,7 @@ class WeldingSimNode(Node):
         self.declare_parameter("config_path", "")
         self.declare_parameter("fovy_deg", 45.0)       # fallback only
         self.declare_parameter("shutdown_on_complete", False)
+        self.declare_parameter("viewer", True)  # MuJoCo window; false=headless
 
         self.duration = float(self.get_parameter("duration").value)
         self.rate = float(self.get_parameter("rate").value)
@@ -235,6 +236,7 @@ class WeldingSimNode(Node):
                                             "ground_truth/tip_pose", 10)
         self.imu_pub = self.create_publisher(Imu, "imu/data", 10)
         self._elapsed = 0.0
+        self.viewer_lock = None  # set by _spin_with_viewer
         self._done = False
         self.timer = self.create_timer(1.0 / self.rate, self.tick)
         self.get_logger().info(
@@ -348,6 +350,13 @@ class WeldingSimNode(Node):
     def tick(self):
         if self._done:
             return
+        if self.viewer_lock is not None:
+            with self.viewer_lock:
+                self._tick_locked()
+        else:
+            self._tick_locked()
+
+    def _tick_locked(self):
         frame = self.sim.step()
         if self.render and not (getattr(frame, "images", None) or {}):
             # Sim.step() does not render; rendering is explicit/lazy.
@@ -370,6 +379,33 @@ class WeldingSimNode(Node):
                 rclpy.shutdown()
 
 
+def _spin_with_viewer(node):
+    """MuJoCo viewer on main thread, ROS spinning in a thread.
+    Closing the window or reaching duration stops the node."""
+    import threading, time
+    from rclpy.executors import SingleThreadedExecutor
+    try:
+        import mujoco.viewer
+        viewer = mujoco.viewer.launch_passive(node.sim.model, node.sim.data)
+    except Exception as exc:
+        raise RuntimeError(
+            "could not open MuJoCo viewer (needs a desktop display; "
+            f"pass viewer:=false for headless). Original error: {exc}")
+    node.viewer_lock = viewer.lock()
+    executor = SingleThreadedExecutor()
+    executor.add_node(node)
+    thread = threading.Thread(target=executor.spin, daemon=True)
+    thread.start()
+    try:
+        with viewer:
+            while viewer.is_running() and rclpy.ok() and not node._done:
+                viewer.sync()
+                time.sleep(0.02)
+    finally:
+        executor.shutdown(timeout_sec=5.0)
+        thread.join(timeout=5.0)
+
+
 def main(args=None):
     rclpy.init(args=args)
     try:
@@ -379,9 +415,15 @@ def main(args=None):
         rclpy.shutdown()
         return 1
     try:
-        rclpy.spin(node)
+        if bool(node.get_parameter("viewer").value):
+            _spin_with_viewer(node)
+        else:
+            rclpy.spin(node)
     except KeyboardInterrupt:
         pass
+    except (RuntimeError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     finally:
         node.destroy_node()
         if rclpy.ok():

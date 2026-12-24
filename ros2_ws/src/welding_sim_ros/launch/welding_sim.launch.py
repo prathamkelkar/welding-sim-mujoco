@@ -45,6 +45,8 @@ def generate_launch_description():
                               description="Camera to publish on camera/image_raw"),
         DeclareLaunchArgument("config_path", default_value="",
                               description="Optional welding_sim YAML config path"),
+        DeclareLaunchArgument("viewer", default_value="true",
+                              description="Open MuJoCo viewer window (false = headless)"),
         DeclareLaunchArgument("shutdown_on_complete", default_value="false",
                               description="Exit the node when duration elapses"),
     ]
@@ -61,6 +63,7 @@ def generate_launch_description():
             "camera_name": LaunchConfiguration("camera_name"),
             "config_path": LaunchConfiguration("config_path"),
             "shutdown_on_complete": ParameterValue(LaunchConfiguration("shutdown_on_complete"), value_type=bool),
+            "viewer": ParameterValue(LaunchConfiguration("viewer"), value_type=bool),
         }],
     )
     root = _repo_root()
