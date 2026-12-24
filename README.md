@@ -89,6 +89,11 @@ ros2 launch apriltag_home_test home_test.launch.py \
   config_path:=$HOME/welding-sim-mujoco/detector_sim_config.yaml
 ```
 
+The detector tracks one torch id (0): use the wide or end camera
+stream with it. The close (opposite) camera sees back tag id 3, so
+set `torch_tag_id: 3` in a copy of the config for that stream.
+Multi-camera fusion is in the offline `--evaluate` path.
+
 Parameters: `duration` (0 = until stopped), `rate`, `render`
 (true/false; false = ground truth + IMU only, fully headless), `seed`,
 `profile`, `camera_name` (wide/close/end), `config_path`,
