@@ -1,11 +1,11 @@
-# AprilTag detector config matching the sim scene (25mm torch tag flush
+# AprilTag detector config matching the sim scene (30mm torch tag flush
 # on the neck, 50mm reference tag). Use with the apriltag-welding-home-test
 # node in subscribe mode:
 #   config_path:=<welding-sim-mujoco>/detector_sim_config.yaml
 tag_family: tag36h11
 torch_tag_id: 0
 reference_tag_ids: [1, 2]
-tag_size_mm: 25.0
+tag_size_mm: 30.0
 reference_tag_size_mm: 50.0
 tip_offset_mm: [141.0, 0.0, -15.0]
 rod_axis_tag_frame: [1.0, 0.0, 0.0]
