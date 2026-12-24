@@ -196,7 +196,7 @@ class WeldingSimNode(Node):
         are built from parameters and the welding_sim package."""
         super().__init__("welding_sim")
         self.declare_parameter("duration", 10.0)       # s, 0 = until stopped
-        self.declare_parameter("rate", 30.0)           # Hz
+        self.declare_parameter("rate", 60.0)           # Hz
         self.declare_parameter("render", True)
         self.declare_parameter("seed", 20261224)
         self.declare_parameter("profile", "")

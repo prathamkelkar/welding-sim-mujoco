@@ -52,14 +52,14 @@ field names as in `welding_sim/config.py`):
 ```
 
 Renders all three cameras (wide and close/opposite ~0.65 m from the
-seam, end/diagonal ~0.75 m, 1920×1080), detects the 25 mm torch tags
+seam, end/diagonal ~0.75 m, 3840×2160 (4K, 60 fps in ROS)), detects the 25 mm torch tags
 (front id 0, back id 3, side id 4) and 50 mm reference tag id 1,
 recovers tip position per camera and fused (mean), and compares with
 ground truth. Needs an OpenGL context: on a desktop this just works; on a
 headless machine use `xvfb-run -a ./run_sim --duration 10 --evaluate`
 with `MUJOCO_GL=glfw`, or set `MUJOCO_GL=egl` if EGL is installed.
 
-Default scene result: 100% detection, fused median tip error about 2.7 mm (single cameras 3.2-5.2 mm).
+Default scene result: 100% detection, fused median tip error about 1.95 mm (single cameras 1.7-5.7 mm).
 
 ## ROS 2 (Jazzy, Ubuntu 24.04)
 

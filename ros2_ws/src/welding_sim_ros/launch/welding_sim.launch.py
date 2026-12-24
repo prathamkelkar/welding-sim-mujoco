@@ -31,7 +31,7 @@ def generate_launch_description():
     args = [
         DeclareLaunchArgument("duration", default_value="10.0",
                               description="Simulated seconds to publish (0 = run until stopped)"),
-        DeclareLaunchArgument("rate", default_value="30.0",
+        DeclareLaunchArgument("rate", default_value="60.0",
                               description="Publish/step rate in Hz"),
         DeclareLaunchArgument("render", default_value="true",
                               description="Render and publish camera images"),

@@ -44,8 +44,8 @@ class SceneConfig:
     end_camera_pos_m: tuple = (0.38, -0.38, 0.42)  # diagonal front-side, ~0.72m
     end_camera_look_m: tuple = (0.0, 0.10, 0.0)
     end_camera_fovy_rad: float = math.radians(50.0)
-    image_width: int = 1920
-    image_height: int = 1080
+    image_width: int = 3840  # 4K camera
+    image_height: int = 2160
 
 
 @dataclass
