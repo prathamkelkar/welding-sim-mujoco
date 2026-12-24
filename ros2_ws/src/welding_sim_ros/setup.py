@@ -12,5 +12,6 @@ setup(
     maintainer_email="133006257+prathamkelkar@users.noreply.github.com",
     description="MuJoCo welding motion simulation ROS 2 node.",
     license="MIT",
-    entry_points={"console_scripts": ["welding_sim_node = welding_sim_ros.node:main"]},
+    entry_points={"console_scripts": ["welding_sim_node = welding_sim_ros.node:main",
+        "angle_fusion_node = welding_sim_ros.angle_fusion:main"]},
 )

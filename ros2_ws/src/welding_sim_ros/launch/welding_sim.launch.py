@@ -7,7 +7,8 @@ Launch from the repo:  ros2 launch welding_sim_ros welding_sim.launch.py
 import os
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
+from launch.actions import (DeclareLaunchArgument, SetEnvironmentVariable)
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -49,6 +50,8 @@ def generate_launch_description():
                               description="Open MuJoCo viewer window (false = headless)"),
         DeclareLaunchArgument("shutdown_on_complete", default_value="false",
                               description="Exit the node when duration elapses"),
+        DeclareLaunchArgument("angle_fusion", default_value="false",
+                              description="Also launch IMU+tag angle fusion node"),
     ]
     node = Node(
         package="welding_sim_ros", executable="welding_sim_node",
@@ -66,6 +69,11 @@ def generate_launch_description():
             "viewer": ParameterValue(LaunchConfiguration("viewer"), value_type=bool),
         }],
     )
+    fusion = Node(
+        package="welding_sim_ros", executable="angle_fusion_node",
+        name="angle_fusion", output="screen",
+        condition=IfCondition(LaunchConfiguration("angle_fusion")),
+    )
     root = _repo_root()
     venv_pkgs = os.path.join(root, ".venv", "lib", "python3.12",
                              "site-packages")
@@ -73,4 +81,4 @@ def generate_launch_description():
         "PYTHONPATH",
         os.pathsep.join([root, venv_pkgs,
                          os.environ.get("PYTHONPATH", "")]))
-    return LaunchDescription(args + [pythonpath, node])
+    return LaunchDescription(args + [pythonpath, node, fusion])
