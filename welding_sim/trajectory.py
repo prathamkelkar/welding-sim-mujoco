@@ -3,7 +3,7 @@
 Coordinates: reference tag centre origin, x across seam, y along seam,
 z up. The torch-tag frame matches the home test: tag +x points from tag
 centre toward the tip along the rod, tag +z out of the tag face toward
-the camera side (+x world), tip offset [141, 0, -21] mm in tag frame.
+the camera side (+x world), tip offset [141, 0, -15] mm in tag frame.
 """
 import math
 import numpy as np
