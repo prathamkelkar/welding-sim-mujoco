@@ -51,13 +51,15 @@ field names as in `welding_sim/config.py`):
 ./run_sim --duration 10 --evaluate
 ```
 
-Renders wide-camera frames (1920×1080), detects torch tag id 0 and
-reference tag id 1, recovers tip position and compares with ground
-truth. Needs an OpenGL context: on a desktop this just works; on a
+Renders all three cameras (wide and close/opposite ~0.65 m from the
+seam, end/diagonal ~0.75 m, 1920×1080), detects the 25 mm torch tags
+(front id 0, back id 3, side id 4) and 50 mm reference tag id 1,
+recovers tip position per camera and fused (mean), and compares with
+ground truth. Needs an OpenGL context: on a desktop this just works; on a
 headless machine use `xvfb-run -a ./run_sim --duration 10 --evaluate`
 with `MUJOCO_GL=glfw`, or set `MUJOCO_GL=egl` if EGL is installed.
 
-Default scene result: 100% detection, median tip error about 3.1 mm.
+Default scene result: 100% detection, fused median tip error about 2.7 mm (single cameras 3.2-5.2 mm).
 
 ## ROS 2 (Jazzy, Ubuntu 24.04)
 
@@ -76,7 +78,7 @@ A MuJoCo viewer window opens by default (drag to orbit, scroll to
 zoom, close to stop). Headless: add `viewer:=false`. The standalone
 sim has the same window via `./run_sim --duration 30 --viewer`.
 
-Detector config matching the sim scene (30 mm torch tag) is
+Detector config matching the sim scene (25 mm torch tag) is
 `detector_sim_config.yaml` in this repo. AprilTag node in subscribe
 mode must use it (not the home-test config.yaml, which has the old
 50 mm values):
@@ -89,7 +91,7 @@ ros2 launch apriltag_home_test home_test.launch.py \
 
 Parameters: `duration` (0 = until stopped), `rate`, `render`
 (true/false; false = ground truth + IMU only, fully headless), `seed`,
-`profile`, `camera_name` (wide/close), `config_path`,
+`profile`, `camera_name` (wide/close/end), `config_path`,
 `shutdown_on_complete`, `viewer` (default true; window closes
 itself when duration elapses). Example headless:
 `ros2 launch welding_sim_ros welding_sim.launch.py render:=false viewer:=false duration:=10.0`

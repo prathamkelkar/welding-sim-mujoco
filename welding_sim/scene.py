@@ -55,9 +55,11 @@ def _lookat_quat(pos, look):
 def camera_intrinsics(config, camera="wide"):
     """Pinhole intrinsics (fx, fy, cx, cy) for a rendered camera."""
     s = config.scene
-    if camera not in ("wide", "close"):
-        raise ValueError(f"unknown camera '{camera}' (wide or close)")
-    fovy = s.wide_camera_fovy_rad if camera == "wide" else s.close_camera_fovy_rad
+    fovys = {"wide": s.wide_camera_fovy_rad, "close": s.close_camera_fovy_rad,
+             "end": s.end_camera_fovy_rad}
+    if camera not in fovys:
+        raise ValueError(f"unknown camera '{camera}' (wide, close or end)")
+    fovy = fovys[camera]
     fy = (s.image_height / 2.0) / np.tan(fovy / 2.0)
     return float(fy), float(fy), s.image_width / 2.0, s.image_height / 2.0
 
@@ -68,6 +70,8 @@ def build_model(config):
     s = config.scene
     tex0 = generate_tag_texture(0, os.path.join(_ASSETS, "tag0.png"))
     tex1 = generate_tag_texture(1, os.path.join(_ASSETS, "tag1.png"))
+    tex3 = generate_tag_texture(3, os.path.join(_ASSETS, "tag3.png"))
+    tex4 = generate_tag_texture(4, os.path.join(_ASSETS, "tag4.png"))
     tag_half = s.tag_size_m * _PLANE_RATIO / 2.0
     ref_half = s.reference_tag_size_m * _PLANE_RATIO / 2.0
     tip = np.asarray(s.tip_offset_m, float)
@@ -75,8 +79,10 @@ def build_model(config):
     plate_x = s.plate_width_m / 2.0 + gap / 2.0
     wide_q = _lookat_quat(s.wide_camera_pos_m, s.wide_camera_look_m)
     close_q = _lookat_quat(s.close_camera_pos_m, s.close_camera_look_m)
+    end_q = _lookat_quat(s.end_camera_pos_m, s.end_camera_look_m)
     fovy_w = np.degrees(s.wide_camera_fovy_rad)
     fovy_c = np.degrees(s.close_camera_fovy_rad)
+    fovy_e = np.degrees(s.end_camera_fovy_rad)
 
     def v(a):
         return " ".join(f"{x:.6g}" for x in a)
@@ -89,8 +95,12 @@ def build_model(config):
   <asset>
     <texture name="tag0" type="2d" file="{tex0}"/>
     <texture name="tag1" type="2d" file="{tex1}"/>
+    <texture name="tag3" type="2d" file="{tex3}"/>
+    <texture name="tag4" type="2d" file="{tex4}"/>
     <material name="tag0_mat" texture="tag0" texrepeat="1 1"/>
     <material name="tag1_mat" texture="tag1" texrepeat="1 1"/>
+    <material name="tag3_mat" texture="tag3" texrepeat="1 1"/>
+    <material name="tag4_mat" texture="tag4" texrepeat="1 1"/>
     <material name="plate" rgba="0.55 0.58 0.62 1"/>
     <material name="table" rgba="0.35 0.30 0.26 1"/>
     <material name="torch" rgba="0.15 0.15 0.18 1"/>
@@ -112,6 +122,12 @@ def build_model(config):
             material="tag0_mat"/>
       <geom name="bracket" type="box" pos="0 0 -0.0015" size="{tag_half} {tag_half} 0.0012"
             material="bracket"/>
+      <geom name="torch_tag_back" type="plane" pos="0 0 -0.030" euler="180 0 0"
+            size="{tag_half} {tag_half} 0.001" material="tag3_mat"/>
+      <geom name="bracket_back" type="box" pos="0 0 -0.0285" size="{tag_half} {tag_half} 0.0012"
+            material="bracket"/>
+      <geom name="torch_tag_side" type="plane" pos="0 -0.015 -0.015" euler="90 0 0"
+            size="{tag_half} {tag_half} 0.001" material="tag4_mat"/>
       <geom name="nozzle" type="cylinder" pos="{tip[0]-0.045} 0 {tip[2]}"
             size="0.008 0.045" euler="0 90 0" material="torch"/>
       <geom name="neck" type="cylinder" pos="{tip[0]-0.10} 0 {tip[2]}"
@@ -122,6 +138,7 @@ def build_model(config):
     </body>
     <camera name="wide" pos="{v(s.wide_camera_pos_m)}" quat="{v(wide_q)}" fovy="{fovy_w:.6g}"/>
     <camera name="close" pos="{v(s.close_camera_pos_m)}" quat="{v(close_q)}" fovy="{fovy_c:.6g}"/>
+    <camera name="end" pos="{v(s.end_camera_pos_m)}" quat="{v(end_q)}" fovy="{fovy_e:.6g}"/>
   </worldbody>
 </mujoco>
 """
@@ -131,5 +148,6 @@ def build_model(config):
         "tip_site": mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, "tip"),
         "wide_camera": mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_CAMERA, "wide"),
         "close_camera": mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_CAMERA, "close"),
+        "end_camera": mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_CAMERA, "end"),
     }
     return model, ids

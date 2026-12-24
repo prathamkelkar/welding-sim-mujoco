@@ -50,12 +50,12 @@ def test_render_apriltag_eval():
     cfg = SimConfig()
     sim = Sim(cfg)
     try:
-        frames = sim.run(duration_s=10.0, render_cameras=("wide",),
+        frames = sim.run(duration_s=10.0, render_cameras=("wide", "close", "end"),
                          render_every=50)
     except RuntimeError as e:
         pytest.skip(f"no GL context: {e}")
-    from welding_sim.evaluate import evaluate_frames
-    stats = evaluate_frames(frames, cfg, "wide")
+    from welding_sim.evaluate import evaluate_multicam
+    stats = evaluate_multicam(frames, cfg)["fused"]
     assert stats["detection_rate"] >= 0.95
     assert stats["tip_error_median_m"] < 0.005
 

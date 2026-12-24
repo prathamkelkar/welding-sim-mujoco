@@ -1,7 +1,7 @@
 """Configuration for the welding motion simulation.
 
 SI units everywhere (m, rad, s). Defaults match the AprilTag home test
-geometry: 30 mm torch tag, tip offset [141, 0, -15] mm in torch-tag frame,
+geometry: 25 mm torch tag, tip offset [141, 0, -15] mm in torch-tag frame,
 seam along +y, reference tag centre at origin, x across seam, z up.
 """
 from dataclasses import dataclass, field, asdict
@@ -29,7 +29,7 @@ class TrajectoryConfig:
 
 @dataclass
 class SceneConfig:
-    tag_size_m: float = 0.030  # 30mm torch tag, flush on neck bracket
+    tag_size_m: float = 0.025  # 25mm torch tag, flush on neck bracket
     reference_tag_size_m: float = 0.050
     tip_offset_m: tuple = (0.141, 0.0, -0.015)  # tag centre -> tip; face ~flush with handle (r=14mm)
     seam_length_m: float = 0.30
@@ -38,9 +38,12 @@ class SceneConfig:
     wide_camera_pos_m: tuple = (0.42, 0.15, 0.50)  # ~0.65m from seam
     wide_camera_look_m: tuple = (0.0, 0.15, 0.0)
     wide_camera_fovy_rad: float = math.radians(50.0)
-    close_camera_pos_m: tuple = (0.35, 0.02, 0.30)
-    close_camera_look_m: tuple = (0.0, 0.10, 0.01)
-    close_camera_fovy_rad: float = math.radians(45.0)
+    close_camera_pos_m: tuple = (-0.42, 0.15, 0.50)  # opposite side, ~0.65m
+    close_camera_look_m: tuple = (0.0, 0.15, 0.0)
+    close_camera_fovy_rad: float = math.radians(50.0)
+    end_camera_pos_m: tuple = (0.38, -0.38, 0.42)  # diagonal front-side, ~0.72m
+    end_camera_look_m: tuple = (0.0, 0.10, 0.0)
+    end_camera_fovy_rad: float = math.radians(50.0)
     image_width: int = 1920
     image_height: int = 1080
 
@@ -83,7 +86,7 @@ class SimConfig:
             raise ValueError("imu.seed must be an integer")
         if t.stickout_m < 0 or t.fault_ramp_s < 0:
             raise ValueError("stickout_m and fault_ramp_s must be >= 0")
-        if not (0 < s.wide_camera_fovy_rad < 3.0) or not (0 < s.close_camera_fovy_rad < 3.0):
+        if not all(0 < f < 3.0 for f in (s.wide_camera_fovy_rad, s.close_camera_fovy_rad, s.end_camera_fovy_rad)):
             raise ValueError("camera fovy must be in (0, 3) rad")
         if s.plate_width_m <= 0 or s.seam_length_m <= 0:
             raise ValueError("plate dimensions must be positive")

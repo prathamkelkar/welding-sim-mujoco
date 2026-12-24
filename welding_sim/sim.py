@@ -231,7 +231,7 @@ def main(argv=None):
     if args.viewer and args.evaluate:
         print("ERROR: --viewer and --evaluate cannot be combined")
         return 1
-    render = ("wide",) if args.evaluate else ()
+    render = ("wide", "close", "end") if args.evaluate else ()
     try:
         sim = Sim(config)
         if args.viewer:
@@ -264,8 +264,8 @@ def main(argv=None):
         "fault": config.trajectory.fault,
     }
     if args.evaluate:
-        from .evaluate import evaluate_frames
-        summary["apriltag_eval_wide"] = evaluate_frames(frames, config, "wide")
+        from .evaluate import evaluate_multicam
+        summary["apriltag_eval"] = evaluate_multicam(frames, config)
     summary_path = os.path.join(args.output_dir, "summary.json")
     with open(summary_path, "w") as f:
         json.dump(summary, f, indent=2)
@@ -275,7 +275,14 @@ def main(argv=None):
     print(f"Weave amplitude {weave_amp*1000:.2f} mm "
           f"(configured {config.trajectory.weave_amplitude_m*1000:.2f} mm)")
     if args.evaluate:
-        ev = summary["apriltag_eval_wide"]
+        for cam, ev in summary["apriltag_eval"].items():
+            med = ev["tip_error_median_m"]
+            print(f"AprilTag eval [{cam}]: detection "
+                  f"{ev['detection_rate']*100:.1f}% "
+                  f"({ev['detected']}/{ev['frames']}), median tip error "
+                  f"{med*1000:.2f} mm" if med is not None else
+                  f"AprilTag eval [{cam}]: no detections")
+        ev = summary["apriltag_eval"]["fused"]
         med = ev["tip_error_median_m"]
         print(f"AprilTag eval: detection {ev['detection_rate']*100:.1f}% "
               f"({ev['detected']}/{ev['frames']}), median tip error "

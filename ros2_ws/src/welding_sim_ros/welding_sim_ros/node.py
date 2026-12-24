@@ -213,9 +213,9 @@ class WeldingSimNode(Node):
             raise RuntimeError(f"rate must be positive, got {self.rate}")
         self.render = bool(self.get_parameter("render").value)
         self.camera_name = str(self.get_parameter("camera_name").value)
-        if self.camera_name not in ("wide", "close"):
+        if self.camera_name not in ("wide", "close", "end"):
             raise RuntimeError(
-                f"camera_name must be 'wide' or 'close', got '{self.camera_name}'")
+                f"camera_name must be wide/close/end, got '{self.camera_name}'")
         self.fovy_deg = float(self.get_parameter("fovy_deg").value)
 
         if sim is None:

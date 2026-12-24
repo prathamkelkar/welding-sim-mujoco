@@ -55,12 +55,13 @@ def evaluate_frame(image_rgb, config, camera="wide"):
     gray = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2GRAY)
     tags = detect_tags(gray)
     result = {"detected_ids": sorted(tags), "tip_pos_m": None}
-    if 0 not in tags or 1 not in tags:
+    torch_id = next((i for i in (0, 3, 4) if i in tags), None)
+    if torch_id is None or 1 not in tags:
         return result
     fx, fy, cx, cy = camera_intrinsics(config, camera)
     K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1.0]])
     p_ref = solve_tag_pose(tags[1], config.scene.reference_tag_size_m, K)
-    p_tor = solve_tag_pose(tags[0], config.scene.tag_size_m, K)
+    p_tor = solve_tag_pose(tags[torch_id], config.scene.tag_size_m, K)
     if p_ref is None or p_tor is None:
         return result
     R_ref, t_ref = p_ref
@@ -98,3 +99,33 @@ def evaluate_frames(frames, config, camera="wide"):
         "tip_error_max_m": float(np.max(errors)) if errors else None,
     }
     return stats
+
+
+def evaluate_multicam(frames, config, cameras=("wide", "close", "end")):
+    """Per-camera stats plus fused tip (mean of cameras that detected
+    both tags that frame). Returns {camera: stats, ..., "fused": stats}."""
+    out = {cam: evaluate_frames(frames, config, cam) for cam in cameras}
+    errors, n, detected = [], 0, 0
+    for frame in frames:
+        tips = []
+        for cam in cameras:
+            image = frame.images.get(cam)
+            if image is None:
+                continue
+            res = evaluate_frame(image, config, cam)
+            if res["tip_pos_m"] is not None:
+                tips.append(res["tip_pos_m"])
+        if any(frame.images.get(cam) is not None for cam in cameras):
+            n += 1
+        if tips:
+            detected += 1
+            fused = np.mean(tips, axis=0)
+            errors.append(float(np.linalg.norm(fused - frame.tip_pos)))
+    out["fused"] = {
+        "frames": n, "detected": detected,
+        "detection_rate": (detected / n) if n else 0.0,
+        "tip_error_median_m": float(np.median(errors)) if errors else None,
+        "tip_error_mean_m": float(np.mean(errors)) if errors else None,
+        "tip_error_max_m": float(np.max(errors)) if errors else None,
+    }
+    return out
