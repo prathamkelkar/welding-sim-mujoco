@@ -66,11 +66,21 @@ class SimConfig:
             for k, v in vars(section).items():
                 vals = v if isinstance(v, tuple) else (v,)
                 for x in vals:
-                    if isinstance(x, bool) or not isinstance(x, (int, float, str)):
-                        raise ValueError(f"{k} has invalid type {type(x).__name__}")
+                    if k == "fault":
+                        if not isinstance(x, str):
+                            raise ValueError("fault must be a string")
+                        continue
+                    if isinstance(x, bool) or not isinstance(x, (int, float)):
+                        raise ValueError(
+                            f"{k} must be a number, got {type(x).__name__}")
                     if isinstance(x, float) and not math.isfinite(x):
                         raise ValueError(f"{k} must be finite, got {x}")
         t, s = self.trajectory, self.scene
+        for k in ("image_width", "image_height"):
+            if not isinstance(getattr(s, k), int):
+                raise ValueError(f"{k} must be an integer")
+        if not isinstance(self.imu.seed, int):
+            raise ValueError("imu.seed must be an integer")
         if t.stickout_m < 0 or t.fault_ramp_s < 0:
             raise ValueError("stickout_m and fault_ramp_s must be >= 0")
         if not (0 < s.wide_camera_fovy_rad < 3.0) or not (0 < s.close_camera_fovy_rad < 3.0):

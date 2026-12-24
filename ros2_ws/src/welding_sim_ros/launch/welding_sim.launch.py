@@ -10,6 +10,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def _repo_root():
@@ -51,18 +52,22 @@ def generate_launch_description():
         package="welding_sim_ros", executable="welding_sim_node",
         name="welding_sim", output="screen",
         parameters=[{
-            "duration": LaunchConfiguration("duration"),
-            "rate": LaunchConfiguration("rate"),
-            "render": LaunchConfiguration("render"),
-            "seed": LaunchConfiguration("seed"),
+            "duration": ParameterValue(LaunchConfiguration("duration"), value_type=float),
+            "rate": ParameterValue(LaunchConfiguration("rate"), value_type=float),
+            "render": ParameterValue(LaunchConfiguration("render"), value_type=bool),
+            "seed": ParameterValue(LaunchConfiguration("seed"), value_type=int),
             "profile": LaunchConfiguration("profile"),
-            "fault_magnitude": LaunchConfiguration("fault_magnitude"),
+            "fault_magnitude": ParameterValue(LaunchConfiguration("fault_magnitude"), value_type=float),
             "camera_name": LaunchConfiguration("camera_name"),
             "config_path": LaunchConfiguration("config_path"),
-            "shutdown_on_complete": LaunchConfiguration("shutdown_on_complete"),
+            "shutdown_on_complete": ParameterValue(LaunchConfiguration("shutdown_on_complete"), value_type=bool),
         }],
     )
+    root = _repo_root()
+    venv_pkgs = os.path.join(root, ".venv", "lib", "python3.12",
+                             "site-packages")
     pythonpath = SetEnvironmentVariable(
         "PYTHONPATH",
-        _repo_root() + os.pathsep + os.environ.get("PYTHONPATH", ""))
+        os.pathsep.join([root, venv_pkgs,
+                         os.environ.get("PYTHONPATH", "")]))
     return LaunchDescription(args + [pythonpath, node])

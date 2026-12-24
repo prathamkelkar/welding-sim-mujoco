@@ -69,20 +69,18 @@ sim images unchanged), `ground_truth/tip_pose` and `imu/data`.
 ./setup.sh
 source /opt/ros/jazzy/setup.bash
 cd ros2_ws && colcon build --symlink-install && source install/setup.bash && cd ..
-ros2 launch welding_sim_ros welding_sim.launch.py duration:=10
+ros2 launch welding_sim_ros welding_sim.launch.py duration:=10.0
 ```
 
 Parameters: `duration` (0 = until stopped), `rate`, `render`
 (true/false; false = ground truth + IMU only, fully headless), `seed`,
 `profile`, `camera_name` (wide/close), `config_path`,
 `shutdown_on_complete`. Example headless:
-`ros2 launch welding_sim_ros welding_sim.launch.py render:=false duration:=10`
+`ros2 launch welding_sim_ros welding_sim.launch.py render:=false duration:=10.0`
 
-The node imports `welding_sim` from this repo root (launch file puts it
-on PYTHONPATH; override with `WELDING_SIM_REPO`). MuJoCo/NumPy must be
-importable by the ROS Python: run `./setup.sh` first and launch from a
-shell where `.venv` is active, or install the pinned requirements into
-the system Python.
+The node imports `welding_sim` from this repo root (launch file puts the
+repo root and `.venv` site-packages on PYTHONPATH; override the root
+with `WELDING_SIM_REPO`). Run `./setup.sh` first so `.venv` exists.
 
 ## Tests
 
