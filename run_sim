@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+cd "$(dirname "$0")"
+if [ ! -x .venv/bin/python ]; then echo "ERROR: .venv missing. Run ./setup.sh first."; exit 1; fi
+exec .venv/bin/python -c "import sys; from welding_sim.sim import main; sys.exit(main())" "$@"

@@ -1,0 +1,110 @@
+# Welding motion simulation (MuJoCo)
+
+Simulates welding torch motion, camera views, ground-truth pose and
+synthetic IMU data for testing AprilTag/IMU torch tracking. No arc or
+defect physics: motion and pipeline validation only.
+
+Coordinates match the AprilTag home test: reference tag centre at
+origin, x across seam, y along seam, z up. SI units (m, rad, s)
+everywhere; mm appears only in labelled summary output.
+
+## Setup (once, Ubuntu 24.04)
+
+```bash
+./setup.sh
+```
+
+Creates `.venv`, installs pinned dependencies (MuJoCo, NumPy, OpenCV,
+pupil-apriltags, PyYAML, pytest) and runs a self-test. No system
+packages or GPU required for headless runs; rendering uses OpenGL.
+
+## Run
+
+```bash
+./run_sim --duration 10
+```
+
+Headless. Writes `results/ground_truth.csv`, `results/imu.csv` and
+`results/summary.json`, and prints travel distance and weave amplitude
+against configured values. Default motion: 5 mm/s along the seam,
+2 mm weave at 1 Hz, 10° work angle, 15° travel angle, 10 mm stickout.
+
+Fault profiles:
+
+```bash
+./run_sim --duration 10 --fault angle_drift --fault-magnitude 0.15
+./run_sim --duration 10 --fault lateral_offset --fault-magnitude 0.003
+./run_sim --duration 10 --fault speed_change --fault-magnitude 0.5
+./run_sim --duration 10 --fault stickout_change --fault-magnitude 0.004
+```
+
+Custom config (YAML, nested `trajectory:` / `scene:` / `imu:` keys,
+field names as in `welding_sim/config.py`):
+
+```bash
+./run_sim --duration 10 --config my_config.yaml
+```
+
+## AprilTag evaluation on rendered frames
+
+```bash
+./run_sim --duration 10 --evaluate
+```
+
+Renders wide-camera frames (1920×1080), detects torch tag id 0 and
+reference tag id 1, recovers tip position and compares with ground
+truth. Needs an OpenGL context: on a desktop this just works; on a
+headless machine use `xvfb-run -a ./run_sim --duration 10 --evaluate`
+with `MUJOCO_GL=glfw`, or set `MUJOCO_GL=egl` if EGL is installed.
+
+Default scene result: 100% detection, median tip error about 1.9 mm.
+
+## ROS 2 (Jazzy, Ubuntu 24.04)
+
+Publishes simulated `camera/image_raw` + `camera/camera_info` (same
+topics/frames as the AprilTag home-test pipeline, so that node consumes
+sim images unchanged), `ground_truth/tip_pose` and `imu/data`.
+
+```bash
+./setup.sh
+source /opt/ros/jazzy/setup.bash
+cd ros2_ws && colcon build --symlink-install && source install/setup.bash && cd ..
+ros2 launch welding_sim_ros welding_sim.launch.py duration:=10
+```
+
+Parameters: `duration` (0 = until stopped), `rate`, `render`
+(true/false; false = ground truth + IMU only, fully headless), `seed`,
+`profile`, `camera_name` (wide/close), `config_path`,
+`shutdown_on_complete`. Example headless:
+`ros2 launch welding_sim_ros welding_sim.launch.py render:=false duration:=10`
+
+The node imports `welding_sim` from this repo root (launch file puts it
+on PYTHONPATH; override with `WELDING_SIM_REPO`). MuJoCo/NumPy must be
+importable by the ROS Python: run `./setup.sh` first and launch from a
+shell where `.venv` is active, or install the pinned requirements into
+the system Python.
+
+## Tests
+
+```bash
+MUJOCO_GL=glfw xvfb-run -a .venv/bin/python -m pytest tests -q
+```
+
+On a desktop with a display, plain `.venv/bin/python -m pytest tests -q`
+also works. The render test skips itself if no GL context is available.
+
+## Layout
+
+- `welding_sim/config.py` — dataclasses + YAML load, home-test defaults
+- `welding_sim/trajectory.py` — scripted motion, weave, angles, faults
+- `welding_sim/scene.py` — MuJoCo scene, tag textures, cameras, intrinsics
+- `welding_sim/sim.py` — sim driver, synthetic IMU, CLI (`run_sim`)
+- `welding_sim/evaluate.py` — AprilTag detection vs ground truth
+- `ros2_ws/` — ROS 2 package publishing sim images/GT/IMU
+
+## Limits
+
+Crude geometry, no arc, smoke, weld pool or defect appearance.
+AprilTag detection on rendered tags validates geometry, placement and
+pipeline, not real-world glare. Expert reasoning data still comes from
+real welding.
